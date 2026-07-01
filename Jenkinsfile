@@ -36,14 +36,16 @@ pipeline {
         stage('Assemble and Build Image') {
             steps {
                 script {
-                    // Copy your app source code directly into the Dockerfile context directory
+                    // Merges your codebase straight into the Dockerfile directory
                     sh "cp -r app-src/* docker-env/"
                     
-                    // Navigate into the combined directory to execute the build step
+                    // Navigate into the target build environment folder
                     dir('docker-env') {
                         docker.withRegistry('https://docker.io', "${REGISTRY_CREDS}") {
-                            // Finds the Dockerfile right next to your freshly copied app.js file
+                            // Compiles your application image context
                             def appImg = docker.build("${DOCKER_IMAGE}")
+                            
+                            // Explicitly uploads the image layers to Docker Hub
                             appImg.push()
                         }
                     }
