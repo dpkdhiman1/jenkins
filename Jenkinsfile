@@ -33,7 +33,7 @@ pipeline {
             }
         }
         
-        stage('Assemble and Build Image') {
+                stage('Assemble and Build Image') {
             steps {
                 script {
                     // Merges your codebase straight into the Dockerfile directory
@@ -41,17 +41,18 @@ pipeline {
                     
                     // Navigate into the target build environment folder
                     dir('docker-env') {
-                        docker.withRegistry('https://docker.io', "${REGISTRY_CREDS}") {
-                            // Compiles your application image context
-                            def appImg = docker.build("${DOCKER_IMAGE}")
-                            
-                            // Explicitly uploads the image layers to Docker Hub
-                            appImg.push()
+                        // Use the credential binding block directly
+                        withCredentials([usernamePassword(credentialsId: "${REGISTRY_CREDS}", passwordVariable: 'DOCKER_PASSWORD', usernameVariable: 'DOCKER_USERNAME')]) {
+                            // Native shell commands guarantee precise error outputs
+                            sh "docker login -u ${DOCKER_USERNAME} -p ${DOCKER_PASSWORD}"
+                            sh "docker build -t ${DOCKER_IMAGE} ."
+                            sh "docker push ${DOCKER_IMAGE}"
                         }
                     }
                 }
             }
         }
+
         
         stage('Deploy to Kubernetes') {
             steps {
